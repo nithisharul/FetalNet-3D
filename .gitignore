@@ -1,0 +1,19 @@
+# Environments
+venv/
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Data & Models (Crucial to ignore)
+data/
+datasets/
+*.nii.gz
+*.nii
+*.pth
+*.zip
+
+# VS Code / OS
+.vscode/
+.DS_Store
