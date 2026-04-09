@@ -12,7 +12,7 @@ import matplotlib.patches as mpatches
 import gradio as gr
 from monai.transforms import (
     Compose, LoadImaged, EnsureChannelFirstd, Spacingd,
-    Orientationd, NormalizeIntensityd, CropForegroundd, Resized
+    Orientationd, ScaleIntensityd, CropForegroundd, Resized
 )
 import scipy.ndimage as ndimage
 
@@ -51,7 +51,8 @@ _app_transforms = Compose([
     EnsureChannelFirstd(keys=["image"]),
     Orientationd(keys=["image"], axcodes="RAS"),
     Spacingd(keys=["image"], pixdim=(1.0, 1.0, 1.0), mode=("bilinear",)),
-    NormalizeIntensityd(keys=["image"], nonzero=True),
+    # FIX: Matches dataset.py EXACTLY
+    ScaleIntensityd(keys=["image"], minv=0.0, maxv=1.0),
     CropForegroundd(keys=["image"], source_key="image"),
     Resized(keys=["image"], spatial_size=(96, 96, 96), mode="trilinear"),
 ])
@@ -149,12 +150,9 @@ def run_inference(nifti_file, real_age):
         mri_np      = full_vol.squeeze().cpu().numpy()
 
         # ── STEP 1: MORPHOLOGICAL CLEANUP ────────────────────────────────────
-        # Eliminates thin hallucinated skins of Cerebellum (5) and Brainstem (7)
-        # without requiring coordinate "safe zones".
         pred_mask = morphological_cleanup(pred_mask, target_classes=[5, 7], thickness=2)
 
         # ── STEP 2: LCC CLEANUP ──────────────────────────────────────────────
-        # Drops any leftover floating detached background noise.
         brain_binary = np.abs(mri_np) > 1e-4
         labeled, num_features = ndimage.label(brain_binary)
         if num_features > 0:
